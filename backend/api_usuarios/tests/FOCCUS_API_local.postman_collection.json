@@ -1,0 +1,1420 @@
+{
+  "item": [
+    {
+      "id": "ca8e0513-d356-4c5d-b005-31acb0dec245",
+      "name": "1. Estado del servidor",
+      "item": [
+        {
+          "id": "29bd77a1-9d78-40de-9d92-06bfca37e07b",
+          "name": "GET / - API funcionando",
+          "request": {
+            "url": {
+              "path": [
+                ""
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "dd367bdc-fd6d-457d-8266-7a4dee88d752",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 y mensaje de API activa', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().success).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "5e26568b-2ecd-4117-97ac-edafdf25f257",
+          "name": "GET /docs - Swagger",
+          "request": {
+            "url": {
+              "path": [
+                "docs"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "96805b99-28f9-436a-a46e-281d55732c15",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Swagger disponible (HTTP 200)', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "32283110-8521-409c-a9d3-6bb230dc10d1",
+          "name": "GET /openapi.json - Rutas publicadas",
+          "request": {
+            "url": {
+              "path": [
+                "openapi.json"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "a8b1dbd0-25b0-4093-9440-13461e4055f9",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Esquema OpenAPI con rutas de FOCCUS', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const paths = Object.keys(pm.response.json().paths);",
+                  "  pm.expect(paths).to.include('/users/login');",
+                  "  pm.expect(paths).to.include('/projects');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "event": []
+    },
+    {
+      "id": "584768cf-7a3c-4022-9799-134a211966a4",
+      "name": "2. Seguridad sin sesion (no necesita credenciales)",
+      "item": [
+        {
+          "id": "50031807-cb5e-4a4f-bf24-4d6dcc1e53b9",
+          "name": "Login de usuario inexistente",
+          "request": {
+            "url": {
+              "path": [
+                "users",
+                "login"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mail\":\"{{correo}}\",\"contrasena\":\"PruebaFicticia1!\",\"device_id\":\"{{device_id}}\"}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "b6cbb2db-3ee4-4a89-8e8b-41677e3f467f",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 y usuario inexistente', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.error).to.eql('USER_NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "00d1c7f4-90ab-489b-b9cb-d48b1a67a016",
+          "name": "Login sin device_id",
+          "request": {
+            "url": {
+              "path": [
+                "users",
+                "login"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mail\":\"{{correo}}\",\"contrasena\":\"PruebaFicticia1!\"}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "ca45c38f-b77a-436b-8f40-3bd4def173e2",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Valida device_id requerido (422)', function () {",
+                  "  pm.response.to.have.status(422);",
+                  "  pm.expect(pm.response.json().detail[0].loc).to.include('device_id');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "f153808f-4cf7-4f20-98a1-1907734e26ae",
+          "name": "Login con device_id vacio",
+          "request": {
+            "url": {
+              "path": [
+                "users",
+                "login"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mail\":\"{{correo}}\",\"contrasena\":\"PruebaFicticia1!\",\"device_id\":\"\"}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "38e3b93e-b866-4ada-9167-5d6029428c89",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rechaza identificador vacio (422)', function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "2a8e097f-297e-4fb8-ba6b-d8ee73e627a0",
+          "name": "GET /users sin token",
+          "request": {
+            "url": {
+              "path": [
+                "users"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "227780cd-7154-4a2c-a28a-7705f1a20de4",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Requiere JWT (401)', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "514c00a6-27bb-4fe1-aa5e-c40336e8d06d",
+          "name": "GET /users con JWT malformado",
+          "request": {
+            "url": {
+              "path": [
+                "users"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer no-es-un-jwt"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "902415cc-3c7c-4e0e-9c1d-3001199ac410",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rechaza JWT malformado (401)', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "3dfda023-56aa-46d6-b156-0ccd456ed75e",
+          "name": "GET /projects sin token",
+          "request": {
+            "url": {
+              "path": [
+                "projects"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "6d4e65ef-bd20-48d2-a38a-63c98be4797d",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Proyectos protegidos (401)', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "f9fd9f28-764e-49f2-8fba-e99327a6fa3a",
+          "name": "GET /roles sin token",
+          "request": {
+            "url": {
+              "path": [
+                "roles"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "855328c8-add1-4b78-a83e-d55e8a1178da",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Roles protegidos (401)', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "13963f52-e829-4833-b1ae-05810d26324b",
+          "name": "GET /guiones sin token",
+          "request": {
+            "url": {
+              "path": [
+                "guiones"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "5f71cffe-d925-407d-a3bb-37a3f77516c1",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Guiones protegidos (401)', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "35fee640-0011-46ea-bdd7-5f25071b3913",
+          "name": "Contrasena de recuperacion demasiado larga",
+          "request": {
+            "url": {
+              "path": [
+                "users",
+                "reset-password"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mail\":\"{{correo}}\",\"codigo\":\"123456\",\"nueva_contrasena\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "bfdb5dbe-01b0-4a97-a4d7-f3235c7b3ffe",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rechaza mas de 72 bytes (422)', function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "dd1c47f4-7372-4417-8292-405f285f5f05",
+          "name": "2FA sin intento pendiente",
+          "request": {
+            "url": {
+              "path": [
+                "users",
+                "2fa",
+                "check"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mail\":\"{{correo}}\",\"device_id\":\"{{device_id}}\",\"pending_token\":\"inexistente\"}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "d609cc30-b168-4756-9a51-738102bd53b2",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rechaza intento inexistente (401)', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "event": []
+    },
+    {
+      "id": "f80a5c2a-4520-44e0-9c2e-bf46e4bb4cd8",
+      "name": "3. Flujo con sesion real (ejecutar en orden)",
+      "description": {
+        "content": "Antes de empezar llena correo_real y contrasena_real en las variables de la coleccion. El paso 2 envia un codigo al correo; copialo en codigo_2fa antes de correr el paso 3.",
+        "type": "text/plain"
+      },
+      "item": [
+        {
+          "id": "baf786af-be3c-4f6c-9fce-2b98c64e7e8d",
+          "name": "3.1 Login (guarda pending_token)",
+          "request": {
+            "url": {
+              "path": [
+                "users",
+                "login"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mail\":\"{{correo_real}}\",\"contrasena\":\"{{contrasena_real}}\",\"device_id\":\"{{device_id}}\"}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "d327d863-c102-4fb5-8d04-252f6b98874f",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Credenciales validas y pide 2FA', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.data.requires_2fa).to.eql(true);",
+                  "  pm.collectionVariables.set('pending_token', body.data.pending_token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "c23fc5f2-de7c-455f-927e-982f34a36ce7",
+          "name": "3.2 Enviar codigo 2FA al correo",
+          "request": {
+            "url": {
+              "path": [
+                "users",
+                "2fa",
+                "send"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mail\":\"{{correo_real}}\",\"device_id\":\"{{device_id}}\",\"pending_token\":\"{{pending_token}}\"}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "a4747c44-9b4d-49fc-94c5-49c4f66b85ed",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Codigo enviado', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().success).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "5cffe1e4-7e3b-45a0-8fa0-9518a01c773c",
+          "name": "3.3 Verificar codigo 2FA (guarda access_token)",
+          "request": {
+            "url": {
+              "path": [
+                "users",
+                "2fa",
+                "verify"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"mail\":\"{{correo_real}}\",\"codigo\":\"{{codigo_2fa}}\",\"device_id\":\"{{device_id}}\",\"pending_token\":\"{{pending_token}}\"}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "0bc2a873-6a5a-41de-bc90-10ec9219136f",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('2FA correcto y JWT recibido', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.token_type).to.eql('bearer');",
+                  "  pm.expect(data.access_token.split('.')).to.have.lengthOf(3);",
+                  "  pm.collectionVariables.set('access_token', data.access_token);",
+                  "  pm.collectionVariables.set('id_user', data.id_user);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "bb65865e-c83e-4178-8ae5-23ddc93addc1",
+          "name": "3.4 GET /roles con JWT",
+          "request": {
+            "url": {
+              "path": [
+                "roles"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "0d4e10d6-6dec-49de-99bd-767e0336efa1",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Roles accesibles con JWT valido (200)', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "404a0297-71d9-4e0a-b745-07952945fee3",
+          "name": "3.5 GET /users/{id}/projects con JWT",
+          "request": {
+            "url": {
+              "path": [
+                "users",
+                "{{id_user}}",
+                "projects"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "6f1579f6-bead-4221-8861-93b871562f7d",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Proyectos del usuario autenticado (200)', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "522cad09-7c11-4746-9178-442a97632619",
+          "name": "3.6 GET /projects (solo admin)",
+          "request": {
+            "url": {
+              "path": [
+                "projects"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "73429b35-c39b-4ea6-bee0-de11525717ae",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin recibe 200; otro rol recibe 403', function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 403]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "event": []
+    },
+    {
+      "id": "3ee24504-0ffd-4aca-866f-82c088566371",
+      "name": "4. CRUD Clientes (requiere admin; ejecutar en orden)",
+      "description": {
+        "content": "Crea, consulta, edita (PUT y PATCH) y elimina una empresa de prueba. Necesita access_token de un administrador (carpeta 3). Al final el DELETE deja la BD como estaba.",
+        "type": "text/plain"
+      },
+      "item": [
+        {
+          "id": "a80f8947-0ebc-44f1-bc6b-6c5f928e3f2d",
+          "name": "4.1 POST /clients - crear empresa",
+          "request": {
+            "url": {
+              "path": [
+                "clients"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"document\": \"900000001\",\n  \"razon_social\": \"Empresa Prueba Postman\",\n  \"representante_legal\": \"Persona Ficticia\",\n  \"email\": \"empresa.postman@example.test\",\n  \"address\": \"Calle 1 # 2-3\",\n  \"telephone\": \"6011234567\",\n  \"number_cellphone\": \"3001234567\",\n  \"id_document\": \"NIT\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "3061c476-f8dd-4c3a-86c2-93f4b047ffb9",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Empresa creada (guarda id_cliente)', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.success, body.message).to.eql(true);",
+                  "  pm.collectionVariables.set('id_cliente', body.data.id_cliente);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "ad935d16-1d88-4c0b-9dd5-3807dd8137ba",
+          "name": "4.2 GET /clients - listar",
+          "request": {
+            "url": {
+              "path": [
+                "clients"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "4dbc5ed0-594d-4fd2-b3b1-72f8cc615bcf",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lista incluye la empresa creada', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const lista = pm.response.json().data;",
+                  "  pm.expect(lista.map(c => c.id_cliente)).to.include(Number(pm.collectionVariables.get('id_cliente')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "c0f3d786-2f06-40c5-8bae-9d1ace478f48",
+          "name": "4.3 GET /clients/{id} - consultar una",
+          "request": {
+            "url": {
+              "path": [
+                "clients",
+                "{{id_cliente}}"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "9c597913-814f-4934-b099-c9dd35b6cd6f",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Empresa encontrada', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().data.razon_social).to.eql('Empresa Prueba Postman');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "442ceb95-59ea-4c9d-862e-033b77270a42",
+          "name": "4.4 PUT /clients/{id} - actualizar completa",
+          "request": {
+            "url": {
+              "path": [
+                "clients",
+                "{{id_cliente}}"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "method": "PUT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"document\": \"900000001\",\n  \"razon_social\": \"Empresa Prueba Postman (PUT)\",\n  \"representante_legal\": \"Persona Ficticia\",\n  \"email\": \"empresa.postman@example.test\",\n  \"address\": \"Calle 4 # 5-6\",\n  \"telephone\": \"6011234567\",\n  \"number_cellphone\": \"3001234567\",\n  \"id_document\": \"NIT\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "f0bf588a-89fa-4167-9d4d-2d7f1d1affe9",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Empresa actualizada con PUT', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.success, body.message).to.eql(true);",
+                  "  pm.expect(body.data.razon_social).to.eql('Empresa Prueba Postman (PUT)');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "98c58446-50bd-47be-95b4-2273b1b63d27",
+          "name": "4.5 PATCH /clients/{id} - actualizar parcial",
+          "request": {
+            "url": {
+              "path": [
+                "clients",
+                "{{id_cliente}}"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "method": "PATCH",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"representante_legal\": \"Otra Persona Ficticia\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "3df5ab43-a55a-4b79-88ab-7974a99bdf43",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Empresa actualizada con PATCH', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.success, body.message).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "d5afbf9c-4bc0-40c5-8e28-c912b80a7f0a",
+          "name": "4.6 POST /clients - correo duplicado",
+          "request": {
+            "url": {
+              "path": [
+                "clients"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"document\": \"900000002\",\n  \"razon_social\": \"Otra Empresa\",\n  \"representante_legal\": \"Persona Ficticia\",\n  \"email\": \"empresa.postman@example.test\",\n  \"id_document\": \"NIT\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "efa9cccc-d126-40cc-9091-21c124d765ff",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rechaza correo duplicado', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.error).to.eql('DUPLICATE_EMAIL');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "03afa469-255f-4a1a-9b24-50660c06054d",
+          "name": "4.7 POST /clients sin token",
+          "request": {
+            "url": {
+              "path": [
+                "clients"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "bb3966a7-d7f0-41be-b945-a59d4b70b2b9",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Crear empresa sin JWT es rechazado (401)', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "415320e2-0c47-46ad-a175-f49ad4602367",
+          "name": "4.8 DELETE /clients/{id} - eliminar",
+          "request": {
+            "url": {
+              "path": [
+                "clients",
+                "{{id_cliente}}"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "method": "DELETE"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "b35167ea-c804-4940-9ecb-841b85889114",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Empresa eliminada', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().success).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "event": []
+    },
+    {
+      "id": "347c5358-6cd1-446e-86ce-faba7fb1360e",
+      "name": "5. CRUD Roles (requiere admin; ejecutar en orden)",
+      "description": {
+        "content": "Crea, consulta, edita (PUT y PATCH) y elimina un rol de prueba. Necesita access_token de un administrador (carpeta 3).",
+        "type": "text/plain"
+      },
+      "item": [
+        {
+          "id": "b3e197f6-3ecb-4ee8-a84f-b519b6b06ea0",
+          "name": "5.1 POST /roles - crear rol",
+          "request": {
+            "url": {
+              "path": [
+                "roles"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Rol Prueba Postman\",\n  \"nivel_jerarquia\": \"99\",\n  \"descripcion\": \"Rol temporal de prueba\",\n  \"activo\": true\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "bbd5c58c-c4e9-4176-99d8-8c8d73a02362",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rol creado (guarda id_rol)', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.success, body.message).to.eql(true);",
+                  "  pm.collectionVariables.set('id_rol', body.data.id_rol);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "10c1ac43-ad16-41ac-8b09-7fc29261ff19",
+          "name": "5.2 GET /roles/{id} - consultar",
+          "request": {
+            "url": {
+              "path": [
+                "roles",
+                "{{id_rol}}"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "3bcf694a-ca4f-48c9-8c37-8724ef5586c0",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rol encontrado', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().data.nombre).to.eql('Rol Prueba Postman');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "7833c459-dbed-4ed7-9870-f0e4c3929397",
+          "name": "5.3 PUT /roles/{id} - actualizar completo",
+          "request": {
+            "url": {
+              "path": [
+                "roles",
+                "{{id_rol}}"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "method": "PUT",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Rol Prueba Postman\",\n  \"nivel_jerarquia\": \"98\",\n  \"descripcion\": \"Descripcion editada con PUT\",\n  \"activo\": true\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "63d8984b-0452-42e9-9948-3516f134a169",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rol actualizado con PUT', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().success).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "6226f783-197f-44c9-ad2b-c9f7d7dcfe9b",
+          "name": "5.4 PATCH /roles/{id} - actualizar parcial",
+          "request": {
+            "url": {
+              "path": [
+                "roles",
+                "{{id_rol}}"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "method": "PATCH",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"activo\": false\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "ef052016-db6d-4915-b852-d7f7f32a7826",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rol desactivado con PATCH', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().success).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "9060f879-556b-41d2-82c6-047c9019a676",
+          "name": "5.5 DELETE /roles/{id} - eliminar",
+          "request": {
+            "url": {
+              "path": [
+                "roles",
+                "{{id_rol}}"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "method": "DELETE"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "2a1df04b-e56d-41e9-91c5-25a77d96a652",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rol eliminado', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().success).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "event": []
+    }
+  ],
+  "event": [],
+  "variable": [
+    {
+      "type": "any",
+      "value": "http://127.0.0.1:8000",
+      "key": "baseUrl"
+    },
+    {
+      "type": "any",
+      "value": "persona@example.test",
+      "key": "correo"
+    },
+    {
+      "type": "any",
+      "value": "postman-prueba",
+      "key": "device_id"
+    },
+    {
+      "type": "any",
+      "value": "",
+      "key": "correo_real"
+    },
+    {
+      "type": "any",
+      "value": "",
+      "key": "contrasena_real"
+    },
+    {
+      "type": "any",
+      "value": "",
+      "key": "codigo_2fa"
+    },
+    {
+      "type": "any",
+      "value": "",
+      "key": "pending_token"
+    },
+    {
+      "type": "any",
+      "value": "",
+      "key": "access_token"
+    },
+    {
+      "type": "any",
+      "value": "",
+      "key": "id_user"
+    },
+    {
+      "type": "any",
+      "value": "",
+      "key": "id_cliente"
+    },
+    {
+      "type": "any",
+      "value": "",
+      "key": "id_rol"
+    }
+  ],
+  "info": {
+    "_postman_id": "68793f8c-73f9-4fb6-91a9-d0fd3961a37e",
+    "name": "FOCCUS - Pruebas API local",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": {
+      "content": "Pruebas contra la API real corriendo en local (uvicorn app.main:app --reload). Carpetas 1 y 2 no necesitan credenciales. La carpeta 3 requiere llenar correo_real y contrasena_real en las variables de la coleccion (no las guardes en el repo) y el codigo 2FA que llega al correo.",
+      "type": "text/plain"
+    }
+  }
+}
