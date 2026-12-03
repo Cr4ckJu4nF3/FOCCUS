@@ -1,42 +1,42 @@
-# Evidencia: pruebas de acceso con y sin token
+# Evidencia: acceso a rutas protegidas con y sin token (Postman)
 
-## Ejecución en Postman (extensión de VS Code)
+Capturas tomadas en Postman (extensión de VS Code) contra el backend local `http://127.0.0.1:8000`,
+con la colección "FOCCUS - Pruebas API local". El token sale del flujo real: login, código 2FA enviado
+al correo y verificación (carpeta 3 de la colección).
 
-Colección existente "FOCCUS - Pruebas API local", pruebas sin sesión: `/users` con JWT malformado,
-`/projects`, `/roles` y `/guiones` sin token. Resultado: **5 de 5 pasaron**, todas con 401.
+## Sin token: no debe dar acceso (401)
 
-![Runner de Postman: 5 pruebas pasadas](./postman_extension_resultado.jpg)
+| Ruta | Resultado | Captura |
+|------|-----------|---------|
+| `GET /users` | 401 "No autenticado. Falta el token de acceso." | [01](./01_users_sin_token.png) |
+| `GET /projects` | 401 | [02](./02_projects_sin_token.png) |
+| `GET /roles` | 401 | [03](./03_roles_sin_token.png) |
+| `GET /guiones` | 401 | [04](./04_guiones_sin_token.png) |
 
-## Ejecución con Newman de la colección nueva
+## Con token: sí da acceso (200)
 
-Colección: [`FOCCUS_API_local.postman_collection.json`](../FOCCUS_API_local.postman_collection.json)
+| Ruta | Resultado | Captura |
+|------|-----------|---------|
+| `GET /roles` | 200 | [05](./05_roles_con_token.png) |
+| `GET /users/{id}/projects` | 200, proyectos del usuario | [06](./06_users_projects_con_token.png) |
+| `GET /projects` (admin) | 200 | [07](./07_projects_admin_con_token.png) |
+| `GET /guiones` con `Authorization: Bearer` + `X-Project-Id: proj0004` | 200, lista de guiones | [09](./09_guiones_con_token_200.png) |
 
-![Resultado de la carpeta "2. Acceso con y sin token"](./postman_acceso_token.png)
+## Caso que confundió en la presentación
 
-| Caso | Resultado esperado |
-|------|--------------------|
-| `GET /guiones` sin token | 401 |
-| `GET /guiones` con token malformado | 401 |
-| `GET /guiones` con token válido + `X-Project-Id` | 200 |
-| `GET /guiones` con token válido y sin proyecto | 400 |
-| `GET /guiones` con token válido en un proyecto ajeno | 403 |
-| `GET /users` sin token | 401 |
-| `GET /roles` con token válido | 200 |
+Las rutas de un proyecto (como `/guiones`) piden **dos** cosas: el token **y** el proyecto activo
+(`X-Project-Id` o `?id_project=`). Con token válido pero sin proyecto, la respuesta es **400
+"Falta indicar el proyecto activo"**. No es un fallo del token: el 401 ya no aparece.
+Ver [08](./08_guiones_token_sin_proyecto.png). Si el proyecto no pertenece al usuario, responde 403.
 
-## Cómo se obtiene el token
+## Otras evidencias
 
-1. Carpeta **1. Obtener token**: ejecutar 1.1 (login) y 1.2 (envía el código 2FA al correo).
-2. Poner el código recibido en la variable `codigo_2fa` y ejecutar 1.3. El `access_token` se guarda solo.
-3. Verificar que `id_project` sea un proyecto del usuario y ejecutar la carpeta **2**.
+- Runner de Postman con las 5 pruebas de "Seguridad sin sesión": [postman_extension_resultado.jpg](./postman_extension_resultado.jpg).
+- Ejecución con Newman de [`FOCCUS_API_local.postman_collection.json`](../FOCCUS_API_local.postman_collection.json)
+  (colección nueva con el flujo de token y los casos 401/200/400/403): [postman_acceso_token.png](./postman_acceso_token.png).
 
-Las peticiones heredan `Authorization: Bearer {{access_token}}` desde la colección. Las rutas por
-proyecto además exigen el header `X-Project-Id` (sin él responden 400, no 401).
+## Cómo obtener el token en Postman
 
-## Cómo se generó esta captura
-
-La captura es de la ejecución con Newman (el runner de línea de comandos de Postman) de la carpeta 2,
-con un token de 30 minutos firmado localmente, ya que el código 2FA llega por correo:
-
-```powershell
-npx newman run FOCCUS_API_local.postman_collection.json --folder "2. Acceso con y sin token" --env-var "access_token=<jwt>"
-```
+1. Carpeta **3. Flujo con sesión real**: ejecutar 3.1 (login) y 3.2 (envía el código 2FA al correo).
+2. Poner el código recibido en el body de 3.3 y ejecutarla: el `access_token` se guarda solo.
+3. Las peticiones protegidas usan `Authorization: Bearer {{access_token}}`.
