@@ -1,0 +1,190 @@
+{
+  "info": {
+    "name": "FOCCUS API - Autenticación con token",
+    "description": "Colección contra el backend real (http://127.0.0.1:8000).\n\nORDEN:\n1) Carpeta '1. Obtener token': ejecutar 1.1 (login), 1.2 (envía el código 2FA al correo), poner el código recibido en la variable 'codigo_2fa' y ejecutar 1.3. El access_token se guarda solo.\n2) Poner en la variable 'id_project' un proyecto al que pertenezca el usuario (ej. proj0001).\n3) Carpeta '2. Acceso con y sin token'.\n\nTodas las peticiones protegidas heredan Authorization: Bearer {{access_token}} desde la colección (pestaña Authorization -> Bearer Token). Las rutas por proyecto además exigen el header X-Project-Id.\n\nCorrer con Newman: npx newman run FOCCUS_API_local.postman_collection.json --env-var correo_real=... --env-var contrasena_real=... --env-var codigo_2fa=...",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000" },
+    { "key": "device_id", "value": "postman-prueba" },
+    { "key": "correo_real", "value": "" },
+    { "key": "contrasena_real", "value": "" },
+    { "key": "codigo_2fa", "value": "" },
+    { "key": "id_project", "value": "proj0001" },
+    { "key": "pending_token", "value": "" },
+    { "key": "access_token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Obtener token",
+      "item": [
+        {
+          "name": "1.1 Login (devuelve pending_token)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/users/login",
+            "body": { "mode": "raw", "raw": "{\"mail\":\"{{correo_real}}\",\"contrasena\":\"{{contrasena_real}}\",\"device_id\":\"{{device_id}}\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Login correcto y requiere 2FA', function () {",
+            "  pm.response.to.have.status(200);",
+            "  const body = pm.response.json();",
+            "  pm.expect(body.success, body.message).to.eql(true);",
+            "  pm.expect(body.data.pending_token).to.be.a('string');",
+            "  pm.collectionVariables.set('pending_token', body.data.pending_token);",
+            "});"
+          ] } }]
+        },
+        {
+          "name": "1.2 Enviar código 2FA al correo",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/users/2fa/send",
+            "body": { "mode": "raw", "raw": "{\"mail\":\"{{correo_real}}\",\"device_id\":\"{{device_id}}\",\"pending_token\":\"{{pending_token}}\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Código enviado', function () {",
+            "  pm.response.to.have.status(200);",
+            "  pm.expect(pm.response.json().success, pm.response.json().message).to.eql(true);",
+            "});"
+          ] } }]
+        },
+        {
+          "name": "1.3 Verificar código 2FA (guarda access_token)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/users/2fa/verify",
+            "body": { "mode": "raw", "raw": "{\"mail\":\"{{correo_real}}\",\"codigo\":\"{{codigo_2fa}}\",\"device_id\":\"{{device_id}}\",\"pending_token\":\"{{pending_token}}\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('2FA correcto y se recibe access_token', function () {",
+            "  pm.response.to.have.status(200);",
+            "  const body = pm.response.json();",
+            "  pm.expect(body.success, body.message).to.eql(true);",
+            "  pm.expect(body.data.access_token).to.be.a('string');",
+            "  pm.collectionVariables.set('access_token', body.data.access_token);",
+            "  pm.collectionVariables.set('id_user', body.data.id_user);",
+            "});"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "2. Acceso con y sin token",
+      "item": [
+        {
+          "name": "2.1 Consultar guiones SIN token -> 401",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "X-Project-Id", "value": "{{id_project}}" }],
+            "url": "{{baseUrl}}/guiones"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Sin token responde 401', function () {",
+            "  pm.response.to.have.status(401);",
+            "  pm.expect(pm.response.json().detail).to.include('No autenticado');",
+            "});"
+          ] } }]
+        },
+        {
+          "name": "2.2 Consultar guiones con token inválido -> 401",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer no-es-un-jwt" },
+              { "key": "X-Project-Id", "value": "{{id_project}}" }
+            ],
+            "url": "{{baseUrl}}/guiones"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Token malformado responde 401', function () {",
+            "  pm.response.to.have.status(401);",
+            "  pm.expect(pm.response.json().detail).to.eql('Token inválido');",
+            "});"
+          ] } }]
+        },
+        {
+          "name": "2.3 Consultar guiones con token válido y proyecto -> 200",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Project-Id", "value": "{{id_project}}" }],
+            "url": "{{baseUrl}}/guiones"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Hay access_token (ejecutar la carpeta 1 primero)', function () {",
+            "  pm.expect(pm.variables.get('access_token')).to.be.a('string').and.not.empty;",
+            "});",
+            "pm.test('Con token válido responde 200', function () {",
+            "  pm.response.to.have.status(200);",
+            "  const body = pm.response.json();",
+            "  pm.expect(body.success).to.eql(true);",
+            "  pm.expect(body.data).to.be.an('array');",
+            "});"
+          ] } }]
+        },
+        {
+          "name": "2.4 Token válido sin indicar proyecto -> 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/guiones"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Token válido pero sin proyecto responde 400', function () {",
+            "  pm.response.to.have.status(400);",
+            "  pm.expect(pm.response.json().detail).to.include('proyecto activo');",
+            "});"
+          ] } }]
+        },
+        {
+          "name": "2.5 Token válido en proyecto ajeno -> 403",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Project-Id", "value": "proyecto-inexistente" }],
+            "url": "{{baseUrl}}/guiones"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Proyecto al que no pertenece responde 403', function () {",
+            "  pm.response.to.have.status(403);",
+            "});"
+          ] } }]
+        },
+        {
+          "name": "2.6 Listar usuarios SIN token -> 401",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Sin token responde 401', function () { pm.response.to.have.status(401); });"
+          ] } }]
+        },
+        {
+          "name": "2.7 Listar roles con token válido -> 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/roles"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Con token válido responde 200', function () { pm.response.to.have.status(200); });"
+          ] } }]
+        }
+      ]
+    }
+  ]
+}
