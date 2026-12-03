@@ -1,5 +1,14 @@
 # Evidencia: pruebas de acceso con y sin token
 
+## Ejecución en Postman (extensión de VS Code)
+
+Colección existente "FOCCUS - Pruebas API local", pruebas sin sesión: `/users` con JWT malformado,
+`/projects`, `/roles` y `/guiones` sin token. Resultado: **5 de 5 pasaron**, todas con 401.
+
+![Runner de Postman: 5 pruebas pasadas](./postman_extension_resultado.jpg)
+
+## Ejecución con Newman de la colección nueva
+
 Colección: [`FOCCUS_API_local.postman_collection.json`](../FOCCUS_API_local.postman_collection.json)
 
 ![Resultado de la carpeta "2. Acceso con y sin token"](./postman_acceso_token.png)
